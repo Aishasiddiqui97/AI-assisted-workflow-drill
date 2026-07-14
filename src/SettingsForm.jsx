@@ -1,100 +1,128 @@
-import { useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
 
-function SettingsForm() {
-  const [form, setForm] = useState({
-    username: '',
-    email: '',
-    language: 'en',
-    notifications: true,
+const settingsSchema = z.object({
+  fullName: z.string().min(1, 'Full Name is required'),
+  email: z.string().min(1, 'Email is required').email('Invalid email address'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .regex(/[A-Z]/, 'Password must contain an uppercase letter')
+    .regex(/[0-9]/, 'Password must contain a number'),
+})
+
+export default function SettingsForm() {
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitSuccessful },
+    reset,
+  } = useForm({
+    resolver: zodResolver(settingsSchema),
+    defaultValues: { fullName: '', email: '', password: '' },
   })
-  const [errors, setErrors] = useState({})
-  const [submitted, setSubmitted] = useState(false)
 
-  function handleChange(e) {
-    const { name, value, type, checked } = e.target
-    setForm((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }))
-  }
-
-  function validate() {
-    const newErrors = {}
-    if (!form.username.trim()) newErrors.username = 'Username is required'
-    if (!form.email.trim()) {
-      newErrors.email = 'Email is required'
-    } else if (!/\S+@\S+\.\S+/.test(form.email)) {
-      newErrors.email = 'Email is invalid'
-    }
-    return newErrors
-  }
-
-  function handleSubmit(e) {
-    e.preventDefault()
-    const validationErrors = validate()
-    setErrors(validationErrors)
-    if (Object.keys(validationErrors).length === 0) {
-      setSubmitted(true)
-    }
+  function onSubmit() {
+    reset()
   }
 
   return (
-    <div style={{ maxWidth: 400, margin: '50px auto', padding: 20 }}>
-      <h2>Settings</h2>
-      {submitted && <p style={{ color: 'green' }}>Settings saved!</p>}
-      <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: 15 }}>
-          <label>Username</label>
-          <br />
-          <input
-            name="username"
-            value={form.username}
-            onChange={handleChange}
+    <div className="mx-auto mt-12 w-full max-w-md rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
+      <h2 className="mb-6 text-2xl font-semibold text-gray-900">Settings</h2>
+
+      {isSubmitSuccessful && (
+        <p
+          role="status"
+          className="mb-4 rounded bg-green-50 px-4 py-2 text-sm text-green-700"
+        >
+          Settings saved!
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+        <div>
+          <label htmlFor="fullName" className="mb-1 block text-sm font-medium text-gray-700">
+            Full Name
+          </label>
+          <Controller
+            name="fullName"
+            control={control}
+            render={({ field }) => (
+              <input
+                {...field}
+                id="fullName"
+                type="text"
+                aria-invalid={errors.fullName ? 'true' : undefined}
+                aria-describedby={errors.fullName ? 'fullName-error' : undefined}
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-xs outline-none transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+              />
+            )}
           />
-          {errors.username && (
-            <p style={{ color: 'red', margin: 0 }}>{errors.username}</p>
+          {errors.fullName && (
+            <p id="fullName-error" role="alert" className="mt-1 text-xs text-red-600">
+              {errors.fullName.message}
+            </p>
           )}
         </div>
 
-        <div style={{ marginBottom: 15 }}>
-          <label>Email</label>
-          <br />
-          <input
+        <div>
+          <label htmlFor="email" className="mb-1 block text-sm font-medium text-gray-700">
+            Email
+          </label>
+          <Controller
             name="email"
-            value={form.email}
-            onChange={handleChange}
+            control={control}
+            render={({ field }) => (
+              <input
+                {...field}
+                id="email"
+                type="email"
+                aria-invalid={errors.email ? 'true' : undefined}
+                aria-describedby={errors.email ? 'email-error' : undefined}
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-xs outline-none transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+              />
+            )}
           />
           {errors.email && (
-            <p style={{ color: 'red', margin: 0 }}>{errors.email}</p>
+            <p id="email-error" role="alert" className="mt-1 text-xs text-red-600">
+              {errors.email.message}
+            </p>
           )}
         </div>
 
-        <div style={{ marginBottom: 15 }}>
-          <label>Language</label>
-          <br />
-          <select name="language" value={form.language} onChange={handleChange}>
-            <option value="en">English</option>
-            <option value="es">Spanish</option>
-            <option value="fr">French</option>
-          </select>
-        </div>
-
-        <div style={{ marginBottom: 15 }}>
-          <label>
-            <input
-              type="checkbox"
-              name="notifications"
-              checked={form.notifications}
-              onChange={handleChange}
-            />
-            Enable notifications
+        <div>
+          <label htmlFor="password" className="mb-1 block text-sm font-medium text-gray-700">
+            Password
           </label>
+          <Controller
+            name="password"
+            control={control}
+            render={({ field }) => (
+              <input
+                {...field}
+                id="password"
+                type="password"
+                aria-invalid={errors.password ? 'true' : undefined}
+                aria-describedby={errors.password ? 'password-error' : undefined}
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-xs outline-none transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+              />
+            )}
+          />
+          {errors.password && (
+            <p id="password-error" role="alert" className="mt-1 text-xs text-red-600">
+              {errors.password.message}
+            </p>
+          )}
         </div>
 
-        <button type="submit">Save Settings</button>
+        <button
+          type="submit"
+          className="w-full cursor-pointer rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-200 focus:outline-hidden"
+        >
+          Save Settings
+        </button>
       </form>
     </div>
   )
 }
-
-export default SettingsForm
